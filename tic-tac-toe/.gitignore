@@ -27,3 +27,6 @@ dist-ssr
 playwright/test-results/
 playwright/report/
 playwright/.cache/
+playwright/results.json
+playwright/summary.md
+playwright/summary-shots/

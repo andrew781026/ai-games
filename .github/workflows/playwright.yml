@@ -2,7 +2,8 @@ name: Playwright tests
 
 on:
   push:
-    branches: ['**']
+    # Never run for the branch that only stores CI screenshots.
+    branches: ['**', '!ci-screenshots']
   pull_request:
   workflow_dispatch:
 
@@ -12,7 +13,14 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  # Write access is only used to push screenshots to the `ci-screenshots` branch.
+  contents: write
+
+env:
+  SHOTS_BRANCH: ci-screenshots
+  RUN_DIR: runs/${{ github.run_id }}-${{ github.run_attempt }}
+  # Pull requests from forks get a read-only token, so their screenshots stay in the artifact.
+  CAN_PUBLISH: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
 
 jobs:
   e2e:
@@ -42,6 +50,7 @@ jobs:
         run: npm run test:e2e
 
       - name: Upload Playwright report
+        id: artifact
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
@@ -50,3 +59,44 @@ jobs:
             tic-tac-toe/playwright/report/
             tic-tac-toe/playwright/test-results/
           retention-days: 14
+
+      - name: Build summary with screenshots
+        if: ${{ !cancelled() }}
+        env:
+          IMAGE_BASE_URL: ${{ env.CAN_PUBLISH == 'true' && format('https://raw.githubusercontent.com/{0}/{1}/{2}', github.repository, env.SHOTS_BRANCH, env.RUN_DIR) || '' }}
+          ARTIFACT_URL: ${{ steps.artifact.outputs.artifact-url }}
+        run: node playwright/scripts/summary.mjs
+
+      - name: Publish screenshots to the ci-screenshots branch
+        if: ${{ !cancelled() && env.CAN_PUBLISH == 'true' && hashFiles('tic-tac-toe/playwright/summary-shots/*.png') != '' }}
+        working-directory: .
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Check out the screenshots branch next to the code (create it the first time).
+          if git fetch --depth=1 origin "$SHOTS_BRANCH"; then
+            git worktree add -B "$SHOTS_BRANCH" shots FETCH_HEAD
+          else
+            git worktree add --orphan -b "$SHOTS_BRANCH" shots
+            printf '# CI screenshots\n\nPlaywright screenshots published by GitHub Actions; shown in each run summary.\nOnly the most recent 30 runs are kept.\n' > shots/README.md
+          fi
+
+          mkdir -p "shots/$RUN_DIR"
+          cp tic-tac-toe/playwright/summary-shots/*.png "shots/$RUN_DIR/"
+
+          cd shots
+          # Keep only the newest 30 runs so the branch stays small.
+          ls -1 runs | sort -n | head -n -30 | while read -r old; do git rm -rq "runs/$old"; done
+
+          git add -A
+          git commit -qm "Screenshots for run ${{ github.run_id }} (${GITHUB_SHA::7})"
+          for attempt in 1 2 3; do
+            git push origin "HEAD:$SHOTS_BRANCH" && exit 0
+            git pull --rebase origin "$SHOTS_BRANCH"
+          done
+          exit 1
+
+      - name: Show summary
+        if: ${{ !cancelled() }}
+        run: cat playwright/summary.md >> "$GITHUB_STEP_SUMMARY"

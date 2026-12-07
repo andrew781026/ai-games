@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-import { cell, choose, expectCell, marks, play, score, status } from '../helpers'
+import { cell, choose, expect, test, expectCell, marks, play, score, status } from '../helpers'
 
 test.describe('2 players', () => {
   test.beforeEach(async ({ page }) => {

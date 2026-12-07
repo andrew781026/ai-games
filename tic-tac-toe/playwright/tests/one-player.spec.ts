@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-import { choose, expectCell, fixRandom, marks, play, score, status } from '../helpers'
+import { choose, expect, test, expectCell, fixRandom, marks, play, score, status } from '../helpers'
 
 // "Vs Computer" is the default mode: you are Kitty and the computer is Bunny.
 test.describe('1 player vs computer', () => {

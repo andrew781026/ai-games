@@ -1,4 +1,25 @@
-import { expect, type Locator, type Page } from '@playwright/test'
+import { test as base, expect, type Locator, type Page } from '@playwright/test'
+
+/**
+ * Use this `test` in every spec. At the end of each test (pass or fail) it waits
+ * for pop-in animations to finish, then attaches a full-page "screenshot".
+ * Playwright's built-in `screenshot: 'on'` fires before animations settle,
+ * so this takes the place of it.
+ */
+export const test = base.extend<{ finalScreenshot: void }>({
+  finalScreenshot: [
+    async ({ page }, use, testInfo) => {
+      await use()
+      if (page.isClosed()) return
+      await page.waitForTimeout(600)
+      const path = testInfo.outputPath('screenshot.png')
+      await page.screenshot({ path, fullPage: true })
+      await testInfo.attach('screenshot', { path, contentType: 'image/png' })
+    },
+    { auto: true },
+  ],
+})
+export { expect }
 
 /** Board cell 1–9, counted left-to-right, top-to-bottom. */
 export function cell(page: Page, n: number): Locator {
