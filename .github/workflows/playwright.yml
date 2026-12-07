@@ -18,18 +18,24 @@ permissions:
 
 env:
   SHOTS_BRANCH: ci-screenshots
-  RUN_DIR: runs/${{ github.run_id }}-${{ github.run_attempt }}
   # Pull requests from forks get a read-only token, so their screenshots stay in the artifact.
   CAN_PUBLISH: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
 
 jobs:
   e2e:
-    name: Playwright (tic-tac-toe)
+    name: Playwright (${{ matrix.game }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [tic-tac-toe, sand-sort, sand-picture]
+    env:
+      # Each game gets its own folder of screenshots inside the run's folder.
+      RUN_DIR: runs/${{ github.run_id }}-${{ github.run_attempt }}/${{ matrix.game }}
     defaults:
       run:
-        working-directory: tic-tac-toe
+        working-directory: ${{ matrix.game }}
 
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +44,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: tic-tac-toe/package-lock.json
+          cache-dependency-path: ${{ matrix.game }}/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -54,10 +60,10 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.game }}
           path: |
-            tic-tac-toe/playwright/report/
-            tic-tac-toe/playwright/test-results/
+            ${{ matrix.game }}/playwright/report/
+            ${{ matrix.game }}/playwright/test-results/
           retention-days: 14
 
       - name: Build summary with screenshots
@@ -68,7 +74,7 @@ jobs:
         run: node playwright/scripts/summary.mjs
 
       - name: Publish screenshots to the ci-screenshots branch
-        if: ${{ !cancelled() && env.CAN_PUBLISH == 'true' && hashFiles('tic-tac-toe/playwright/summary-shots/*.png') != '' }}
+        if: ${{ !cancelled() && env.CAN_PUBLISH == 'true' && hashFiles(format('{0}/playwright/summary-shots/*.png', matrix.game)) != '' }}
         working-directory: .
         run: |
           git config --global user.name "github-actions[bot]"
@@ -83,14 +89,14 @@ jobs:
           fi
 
           mkdir -p "shots/$RUN_DIR"
-          cp tic-tac-toe/playwright/summary-shots/*.png "shots/$RUN_DIR/"
+          cp ${{ matrix.game }}/playwright/summary-shots/*.png "shots/$RUN_DIR/"
 
           cd shots
           # Keep only the newest 30 runs so the branch stays small.
           ls -1 runs | sort -n | head -n -30 | while read -r old; do git rm -rq "runs/$old"; done
 
           git add -A
-          git commit -qm "Screenshots for run ${{ github.run_id }} (${GITHUB_SHA::7})"
+          git commit -qm "Screenshots for run ${{ github.run_id }}, ${{ matrix.game }} (${GITHUB_SHA::7})"
           for attempt in 1 2 3; do
             git push origin "HEAD:$SHOTS_BRANCH" && exit 0
             git pull --rebase origin "$SHOTS_BRANCH"

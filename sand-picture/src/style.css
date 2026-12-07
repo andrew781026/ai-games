@@ -1,0 +1,157 @@
+/* Sunset-beach theme, shared by the sand games. Dark mode is a plum dusk. */
+:root {
+  --sky-top: #ffcfe0;
+  --sky-mid: #ffe1c8;
+  --sun: rgb(255 246 214 / .9);
+  --dune: #f6b98e;
+  --dune-far: #fbd0a8;
+  --text: #4b2e39;
+  --ink-soft: #9a6f7d;
+  --ink-bucket: #f0645a;
+  --card: #fff7f2;
+  --card-shadow: #f1c9bb;
+  --btn: #fff7f2;
+  --btn-shadow: #eec0b0;
+  --bar: rgb(255 255 255 / .55);
+  --pail: rgb(255 255 255 / .6);
+  --pail-shadow: rgb(160 80 70 / .22);
+  --rim: #ffffff;
+  --handle: #c9a3a8;
+  --gold: #ffc23d;
+  --hint: #ff6a3d;
+  --warn: #d9455f;
+  --focus: #7a5cff;
+  --accent: #f0645a;
+  --accent-shadow: #c94a42;
+  --chute: rgb(200 110 100 / .12);
+  --glass-edge: rgb(255 255 255 / .75);
+  --track: rgb(200 110 100 / .18);
+  --tray: rgb(255 255 255 / .5);
+  --slot-line: rgb(200 110 100 / .35);
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  color-scheme: light;
+
+  font-family: 'Fredoka', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', system-ui, sans-serif;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sky-top: #24152f;
+    --sky-mid: #3a2140;
+    --sun: rgb(255 214 170 / .18);
+    --dune: #522a43;
+    --dune-far: #44243d;
+    --text: #ffeef3;
+    --ink-soft: #d6b3c3;
+    --ink-bucket: #ff8f7f;
+    --card: #3f2a4a;
+    --card-shadow: #20142a;
+    --btn: #4c3358;
+    --btn-shadow: #2a1b33;
+    --bar: rgb(255 255 255 / .07);
+    --pail: rgb(255 255 255 / .16);
+    --pail-shadow: rgb(0 0 0 / .45);
+    --rim: #eadcef;
+    --handle: #a98fb3;
+    --warn: #ff8fa3;
+    --chute: rgb(255 255 255 / .06);
+    --glass-edge: rgb(255 255 255 / .18);
+    --track: rgb(255 255 255 / .12);
+    --tray: rgb(255 255 255 / .08);
+    --slot-line: rgb(255 255 255 / .25);
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  /* A low sun over two dunes. */
+  background:
+    radial-gradient(circle at 100% 30%, var(--sun) 0 64px, transparent 66px),
+    radial-gradient(140% 55% at 15% 118%, var(--dune) 0 60%, transparent 61%),
+    radial-gradient(120% 50% at 90% 115%, var(--dune-far) 0 60%, transparent 61%),
+    linear-gradient(var(--sky-top), var(--sky-mid) 60%);
+  background-attachment: fixed;
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  border: 0;
+  border-radius: 999px;
+  background: var(--btn);
+  box-shadow: 0 3px 0 var(--btn-shadow);
+  cursor: pointer;
+  transition: transform .15s var(--spring), box-shadow .15s, opacity .15s;
+}
+button:not(:disabled):active { transform: translateY(2px); box-shadow: 0 1px 0 var(--btn-shadow); }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Compact header: title on the left, toggles on the right, one line of help below. */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.top h1 {
+  margin: 0;
+  font-size: clamp(24px, 6.5vw, 32px);
+  letter-spacing: 1px;
+  line-height: 1.1;
+  text-align: left;
+}
+.top .toggles { display: flex; gap: 6px; }
+.top .icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 15px;
+}
+.sub {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  text-align: left;
+}
+
+/* One rounded bar with the level picker and the stats. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 5px 6px;
+  border-radius: 999px;
+  background: var(--bar);
+}
+.bar .arrow {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+  box-shadow: 0 2px 0 var(--btn-shadow);
+}
+.bar .level {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.bar .level strong { font-size: 17px; }
+.bar .level small { color: var(--ink-soft); font-size: 12px; }
+.bar .grow { flex: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
