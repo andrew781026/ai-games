@@ -7,18 +7,26 @@ Small, cute browser games. Each game is its own Vue 3 + TypeScript + Vite projec
 | 🐱🐰 **Kitty vs Bunny** | [`tic-tac-toe/`](tic-tac-toe/) | Tic-tac-toe against the computer (Easy / Medium / Hard) or a friend, with scores, background themes, sound effects and music. |
 | 🪣 **桶子跟顏色沙** | [`sand-sort/`](sand-sort/) | Pour colored sand between buckets until each bucket holds one color. Undo, restart, one extra bucket per level, hints. |
 | 🏖️ **沙畫接桶子** | [`sand-picture/`](sand-picture/) | A picture made of colored sand drains into the buckets you send from lines below. Catch all the sand without filling every slot. |
+| 🕵️ **偵探聊天室** | [`detective-chat/`](detective-chat/) | Solve original murder mysteries in a chat app: question suspects, investigate the scene, collect clues, then name the culprit and explain the trick. Optional free-text questions answered by Claude. |
 
 ## Play
 
 Needs Node.js 24.
 
 ```sh
-cd sand-picture   # or sand-sort, tic-tac-toe
+cd sand-picture   # or sand-sort, tic-tac-toe, detective-chat
 npm install
 npm run dev       # open the URL it prints
 ```
 
 `sand-sort` and `sand-picture` also take `?level=N` in the URL to jump to a level.
+
+### 偵探聊天室: AI free questions (optional)
+
+The scripted questions are enough to solve every case. To also type your own questions and have Claude answer
+in character, give the dev server Anthropic credentials before `npm run dev`, either `export ANTHROPIC_API_KEY=...`
+or an `ant auth login` profile. The key stays in the Vite dev server (`detective-chat/server/aiPlugin.ts`); the
+browser only calls `/api/ask`. A static build (`npm run build`) has no server, so it runs without AI.
 
 ## Test
 

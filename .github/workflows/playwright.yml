@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [tic-tac-toe, sand-sort, sand-picture]
+        game: [tic-tac-toe, sand-sort, sand-picture, detective-chat]
     env:
       # Each game gets its own folder of screenshots inside the run's folder.
       RUN_DIR: runs/${{ github.run_id }}-${{ github.run_attempt }}/${{ matrix.game }}
