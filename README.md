@@ -45,8 +45,8 @@ First time only: `npx playwright install chromium`.
 
 [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml) runs every game's unit tests, build and Playwright tests on each push and pull request, one job per game. Each game also gets a `Tests (<game>)` check in the pull request's Checks panel that lists every unit and e2e test (from JUnit XML, via `dorny/test-reporter`). Each job's run summary shows a screenshot of every test; the screenshots are stored on the `ci-screenshots` branch.
 
-[`.github/workflows/pages.yml`](.github/workflows/pages.yml) deploys every game to GitHub Pages on each push to `main`
-(or by hand from the Actions tab): a landing page ([`pages/index.html`](pages/index.html)) at
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) deploys every game to GitHub Pages after the Playwright workflow
+passes on `main` (to redeploy, re-run that workflow on `main`): a landing page ([`pages/index.html`](pages/index.html)) at
 https://andrew781026.github.io/ai-games/ and each game at `/ai-games/<game>/`. Before each deployment it creates a GitHub release (tag `v<date>-<run number>`, auto-generated notes, and the built site as a
 zip). Games are built with `--base=./`, so they
 work under any path. On Pages there is no server, so 偵探聊天室 runs without AI: typed questions are matched to the
