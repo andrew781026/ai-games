@@ -28,5 +28,7 @@ playwright/test-results/
 playwright/report/
 playwright/.cache/
 playwright/results.json
+playwright/junit.xml
+test-reports/
 playwright/summary.md
 playwright/summary-shots/

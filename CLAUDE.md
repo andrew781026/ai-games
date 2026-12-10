@@ -24,7 +24,8 @@ Copy the setup of an existing game (configs, `playwright/` folder, `package.json
    5176 sand-picture, 5177 detective-chat).
 2. Rename the report/artifact names in `playwright/scripts/summary.mjs` to `playwright-report-<folder>`.
 3. Add the folder to `matrix.game` in `.github/workflows/playwright.yml`.
-4. Add a row to the table in README.md.
+4. Add the folder to `GAMES` in `.github/workflows/pages.yml` and a link to it in `pages/index.html`.
+5. Add a row to the table in README.md.
 
 ## Conventions
 

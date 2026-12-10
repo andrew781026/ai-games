@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Games</title>
+    <style>
+      :root {
+        --bg: #fdf6ec;
+        --panel: #fff;
+        --text: #3a2c3f;
+        --muted: #8a7a86;
+        --line: #eadfd2;
+        --accent: #f0645a;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #1f1724; --panel: #2b2131; --text: #f4ebf2; --muted: #b3a2b0; --line: #3d3044; }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      main { max-width: 640px; margin: 0 auto; padding: 48px 18px; }
+      h1 { margin: 0 0 6px; font-size: 32px; text-align: center; }
+      header p { margin: 0; text-align: center; color: var(--muted); }
+      ul { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 12px; }
+      a {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px 18px;
+        border-radius: 16px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        color: inherit;
+        text-decoration: none;
+        transition: border-color .15s, transform .15s;
+      }
+      a:hover, a:focus-visible { border-color: var(--accent); transform: translateY(-1px); }
+      .icon { font-size: 34px; }
+      strong { display: block; font-size: 18px; }
+      small { color: var(--muted); font-size: 14px; }
+      @media (prefers-reduced-motion: reduce) { a { transition: none; } a:hover { transform: none; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>AI Games</h1>
+        <p>幾個小遊戲，點一個開始玩。</p>
+      </header>
+      <ul>
+        <li><a href="./tic-tac-toe/"><span class="icon" aria-hidden="true">🐱</span><span><strong>Kitty vs Bunny</strong><small>Tic-tac-toe</small></span></a></li>
+        <li><a href="./sand-sort/"><span class="icon" aria-hidden="true">🪣</span><span><strong>桶子跟顏色沙</strong><small>把沙倒來倒去，讓每個桶子只剩一種顏色。</small></span></a></li>
+        <li><a href="./sand-picture/"><span class="icon" aria-hidden="true">🏖️</span><span><strong>沙畫接桶子</strong><small>點桶子接住落下的彩色沙，把沙畫清空。</small></span></a></li>
+        <li><a href="./detective-chat/"><span class="icon" aria-hidden="true">🕵️</span><span><strong>偵探聊天室</strong><small>在聊天室裡問話、收集線索，找出真兇。</small></span></a></li>
+      </ul>
+    </main>
+  </body>
+</html>

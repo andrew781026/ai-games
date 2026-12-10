@@ -15,6 +15,8 @@ export default defineConfig({
     ['html', { outputFolder: './report', open: 'never' }],
     // Machine-readable results, used by scripts/summary.mjs for the GitHub run summary.
     ['json', { outputFile: './results.json' }],
+    // JUnit XML, published as a check on pull requests by the CI workflow.
+    ['junit', { outputFile: './junit.xml' }],
   ],
   use: {
     baseURL,
