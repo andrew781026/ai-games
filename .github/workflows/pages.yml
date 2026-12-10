@@ -1,12 +1,15 @@
 name: Deploy to GitHub Pages
 
-# Builds every game, makes a GitHub release with the built site, then publishes it:
+# Runs only after the "Playwright tests" workflow passes for a push to main. Builds every game,
+# makes a GitHub release with the built site, then publishes it:
 #   https://<owner>.github.io/<repo>/            landing page (pages/index.html)
 #   https://<owner>.github.io/<repo>/<game>/     each game
+# To redeploy, re-run (or run by hand) "Playwright tests" on main.
 on:
-  push:
+  workflow_run:
+    workflows: [Playwright tests]
+    types: [completed]
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   # Write access is only used to create the release (tag + notes + site zip).
@@ -24,10 +27,18 @@ jobs:
     name: Build site
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Only when every test job passed, and for main itself (not a pull request whose branch is called main).
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      contains(fromJSON('["push", "workflow_dispatch"]'), github.event.workflow_run.event)
     env:
       GAMES: tic-tac-toe sand-sort sand-picture detective-chat
+      # The commit the tests ran on, which may be older than the tip of main.
+      SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - uses: actions/setup-node@v4
         with:
@@ -72,7 +83,7 @@ jobs:
             for game in $GAMES; do echo "- [$game]($SITE_URL/$game/)"; done
           } > notes.md
           gh release create "$tag" "site-$tag.zip" \
-            --target "$GITHUB_SHA" \
+            --target "$SHA" \
             --title "Pages $tag" \
             --notes-file notes.md \
             --generate-notes
