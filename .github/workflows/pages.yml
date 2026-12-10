@@ -1,0 +1,89 @@
+name: Deploy to GitHub Pages
+
+# Builds every game, makes a GitHub release with the built site, then publishes it:
+#   https://<owner>.github.io/<repo>/            landing page (pages/index.html)
+#   https://<owner>.github.io/<repo>/<game>/     each game
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  # Write access is only used to create the release (tag + notes + site zip).
+  contents: write
+  pages: write
+  id-token: write
+
+# One deployment at a time; let a running one finish rather than cancel it half way.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GAMES: tic-tac-toe sand-sort sand-picture detective-chat
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: '*/package-lock.json'
+
+      - name: Build every game
+        run: |
+          mkdir -p _site
+          cp pages/index.html _site/
+          for game in $GAMES; do
+            echo "::group::$game"
+            (cd "$game" && npm ci && npm run build -- --base=./)
+            cp -r "$game/dist" "_site/$game"
+            echo "::endgroup::"
+          done
+
+      - uses: actions/configure-pages@v5
+        id: pages
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      # Every deployment gets a release, made before the site goes live.
+      # Tag: v<commit date>-<run number>, e.g. v2026.12.10-42. A re-run of the same run reuses its release.
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          tag="v$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y.%m.%d)-${{ github.run_number }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists (re-run); keeping it."
+            exit 0
+          fi
+          (cd _site && zip -qr "../site-$tag.zip" .)
+          {
+            echo "Deployed to GitHub Pages: $SITE_URL/"
+            echo
+            for game in $GAMES; do echo "- [$game]($SITE_URL/$game/)"; done
+          } > notes.md
+          gh release create "$tag" "site-$tag.zip" \
+            --target "$GITHUB_SHA" \
+            --title "Pages $tag" \
+            --notes-file notes.md \
+            --generate-notes
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

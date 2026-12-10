@@ -113,10 +113,10 @@ for (const file of files) {
 
 if (!imageBase && used.size) {
   lines.push('> Screenshots couldn\'t be published for this run (for example, a pull request from a fork).')
-  lines.push('> They are in the `playwright-report` artifact.')
+  lines.push('> They are in the `playwright-report-tic-tac-toe` artifact.')
   lines.push('')
 }
-if (artifactUrl) lines.push(`📦 Full HTML report and traces: [playwright-report artifact](${artifactUrl})`)
+if (artifactUrl) lines.push(`📦 Full HTML report and traces: [playwright-report-tic-tac-toe artifact](${artifactUrl})`)
 
 writeFileSync(summaryPath, lines.join('\n') + '\n')
 console.log(`Summary: ${rows.length} tests, ${used.size} screenshots → ${summaryPath}`)

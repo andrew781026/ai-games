@@ -15,21 +15,29 @@ concurrency:
 permissions:
   # Write access is only used to push screenshots to the `ci-screenshots` branch.
   contents: write
+  # Lets the test reporter add a check run with every test's result to the commit / pull request.
+  checks: write
 
 env:
   SHOTS_BRANCH: ci-screenshots
-  RUN_DIR: runs/${{ github.run_id }}-${{ github.run_attempt }}
   # Pull requests from forks get a read-only token, so their screenshots stay in the artifact.
   CAN_PUBLISH: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
 
 jobs:
   e2e:
-    name: Playwright (tic-tac-toe)
+    name: Playwright (${{ matrix.game }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [tic-tac-toe, sand-sort, sand-picture, detective-chat]
+    env:
+      # Each game gets its own folder of screenshots inside the run's folder.
+      RUN_DIR: runs/${{ github.run_id }}-${{ github.run_attempt }}/${{ matrix.game }}
     defaults:
       run:
-        working-directory: tic-tac-toe
+        working-directory: ${{ matrix.game }}
 
     steps:
       - uses: actions/checkout@v4
@@ -38,26 +46,48 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: tic-tac-toe/package-lock.json
+          cache-dependency-path: ${{ matrix.game }}/package-lock.json
 
       - name: Install dependencies
+        id: install
         run: npm ci
 
+      - name: Unit tests
+        run: npx vitest run --passWithNoTests --reporter=default --reporter=junit --outputFile.junit=test-reports/unit.xml
+
+      - name: Type-check and build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build
+
       - name: Install Playwright Chromium
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npx playwright install --with-deps chromium
 
       - name: Run Playwright tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run test:e2e
+
+      # One check per game in the pull request's Checks panel, listing every unit and e2e test.
+      # Fork pull requests get a read-only token, so they skip it.
+      - name: Publish test results as a check
+        if: ${{ !cancelled() && env.CAN_PUBLISH == 'true' && steps.install.outcome == 'success' }}
+        uses: dorny/test-reporter@v2
+        with:
+          name: Tests (${{ matrix.game }})
+          path: ${{ matrix.game }}/test-reports/unit.xml,${{ matrix.game }}/playwright/junit.xml
+          reporter: java-junit
+          fail-on-error: true
+          fail-on-empty: false
 
       - name: Upload Playwright report
         id: artifact
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.game }}
           path: |
-            tic-tac-toe/playwright/report/
-            tic-tac-toe/playwright/test-results/
+            ${{ matrix.game }}/playwright/report/
+            ${{ matrix.game }}/playwright/test-results/
           retention-days: 14
 
       - name: Build summary with screenshots
@@ -68,7 +98,7 @@ jobs:
         run: node playwright/scripts/summary.mjs
 
       - name: Publish screenshots to the ci-screenshots branch
-        if: ${{ !cancelled() && env.CAN_PUBLISH == 'true' && hashFiles('tic-tac-toe/playwright/summary-shots/*.png') != '' }}
+        if: ${{ !cancelled() && env.CAN_PUBLISH == 'true' && hashFiles(format('{0}/playwright/summary-shots/*.png', matrix.game)) != '' }}
         working-directory: .
         run: |
           git config --global user.name "github-actions[bot]"
@@ -83,14 +113,14 @@ jobs:
           fi
 
           mkdir -p "shots/$RUN_DIR"
-          cp tic-tac-toe/playwright/summary-shots/*.png "shots/$RUN_DIR/"
+          cp ${{ matrix.game }}/playwright/summary-shots/*.png "shots/$RUN_DIR/"
 
           cd shots
           # Keep only the newest 30 runs so the branch stays small.
           ls -1 runs | sort -n | head -n -30 | while read -r old; do git rm -rq "runs/$old"; done
 
           git add -A
-          git commit -qm "Screenshots for run ${{ github.run_id }} (${GITHUB_SHA::7})"
+          git commit -qm "Screenshots for run ${{ github.run_id }}, ${{ matrix.game }} (${GITHUB_SHA::7})"
           for attempt in 1 2 3; do
             git push origin "HEAD:$SHOTS_BRANCH" && exit 0
             git pull --rebase origin "$SHOTS_BRANCH"
